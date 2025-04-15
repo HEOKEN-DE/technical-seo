@@ -1,0 +1,861 @@
+/* Technical SEO Analyzer - Styling with Theme Support */
+
+/* Dark Theme (default) */
+#tseo-bar[data-theme="dark"] {
+  --tseo-bg-primary: #1a1a2e;
+  --tseo-bg-secondary: #16213e;
+  --tseo-bg-tertiary: #2a2a3e;
+  --tseo-bg-hover: #3a3a4e;
+  --tseo-text-primary: #e0e0e0;
+  --tseo-text-secondary: #888;
+  --tseo-text-muted: #666;
+  --tseo-border: #2a2a3e;
+  --tseo-shadow: rgba(0, 0, 0, 0.5);
+  --tseo-logo-bg: #2a2a3e;
+}
+
+/* Light Theme */
+#tseo-bar[data-theme="light"] {
+  --tseo-bg-primary: #f5f5f5;
+  --tseo-bg-secondary: #ffffff;
+  --tseo-bg-tertiary: #e8e8e8;
+  --tseo-bg-hover: #d8d8d8;
+  --tseo-text-primary: #333333;
+  --tseo-text-secondary: #666666;
+  --tseo-text-muted: #999999;
+  --tseo-border: #dddddd;
+  --tseo-shadow: rgba(0, 0, 0, 0.15);
+  --tseo-logo-bg: #e0e0e0;
+}
+
+#tseo-bar {
+  position: sticky;
+  top: 0;
+  z-index: 2147483647;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+  font-size: 12px;
+  line-height: 1.4;
+  background: var(--tseo-bg-primary);
+  color: var(--tseo-text-primary);
+  box-shadow: 0 2px 10px var(--tseo-shadow);
+  user-select: text;
+  width: 100%;
+}
+
+/* Push WordPress admin bar down */
+body.tseo-analyzer-active #wpadminbar {
+  top: 36px !important;
+  position: sticky !important;
+}
+
+body.tseo-analyzer-expanded #wpadminbar {
+  top: auto !important;
+}
+
+html.tseo-analyzer-active {
+  margin-top: 0 !important;
+}
+
+html.tseo-analyzer-active body.admin-bar {
+  padding-top: 0 !important;
+}
+
+#tseo-bar * {
+  box-sizing: border-box;
+}
+
+/* ========================================
+   Compact Bar
+   ======================================== */
+
+.tseo-bar-compact {
+  display: flex;
+  align-items: center;
+  padding: 6px 12px;
+  gap: 12px;
+  flex-wrap: nowrap;
+  overflow: visible;
+}
+
+/* Logo Wrapper for dropdown */
+.tseo-logo-wrapper {
+  position: relative;
+  flex-shrink: 0;
+}
+
+.tseo-logo {
+  display: flex;
+  align-items: center;
+  padding: 2px;
+  background: none;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: opacity 0.2s;
+}
+
+.tseo-logo-img {
+  height: 22px;
+  width: auto;
+  display: block;
+}
+
+.tseo-logo:hover {
+  opacity: 0.8;
+}
+
+/* Phosphor Icons */
+.tseo-icon {
+  display: inline-block;
+  vertical-align: middle;
+  flex-shrink: 0;
+}
+
+/* ========================================
+   Options Menu
+   ======================================== */
+
+.tseo-options-menu {
+  display: none;
+  position: absolute;
+  top: 100%;
+  left: 0;
+  margin-top: 4px;
+  background: var(--tseo-bg-secondary);
+  border: 1px solid var(--tseo-border);
+  border-radius: 6px;
+  box-shadow: 0 4px 12px var(--tseo-shadow);
+  min-width: 180px;
+  z-index: 2147483647;
+  overflow: hidden;
+}
+
+.tseo-options-menu.tseo-open {
+  display: block;
+}
+
+.tseo-option-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  cursor: pointer;
+  transition: background 0.2s;
+  color: var(--tseo-text-primary);
+}
+
+.tseo-option-item:hover {
+  background: var(--tseo-bg-hover);
+}
+
+.tseo-option-item.tseo-option-info {
+  cursor: default;
+  color: var(--tseo-text-muted);
+  font-size: 11px;
+}
+
+.tseo-option-item.tseo-option-info:hover {
+  background: transparent;
+}
+
+.tseo-option-coffee {
+  text-decoration: none;
+  color: var(--tseo-text-primary);
+}
+
+.tseo-option-coffee .tseo-icon {
+  color: #ffdd00;
+}
+
+.tseo-option-icon {
+  font-size: 14px;
+  width: 20px;
+  text-align: center;
+}
+
+.tseo-option-label {
+  flex: 1;
+}
+
+.tseo-option-divider {
+  height: 1px;
+  background: var(--tseo-border);
+  margin: 4px 0;
+}
+
+/* ========================================
+   Summary Items (Compact Bar)
+   ======================================== */
+
+.tseo-summary-items {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: nowrap;
+  flex-shrink: 0;
+}
+
+.tseo-summary-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  background: var(--tseo-bg-tertiary);
+  border-radius: 3px;
+  font-size: 11px;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.tseo-summary-item:hover {
+  background: var(--tseo-bg-hover);
+}
+
+.tseo-summary-label {
+  color: var(--tseo-text-secondary);
+  font-weight: 500;
+}
+
+.tseo-summary-count {
+  color: #00aaff;
+  font-weight: 600;
+}
+
+.tseo-summary-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.tseo-dot-pass { background: #00ff88; }
+.tseo-dot-warn { background: #ffcc00; }
+.tseo-dot-error { background: #ff4444; }
+.tseo-dot-info { background: #00aaff; }
+.tseo-dot-neutral { background: #888; }
+
+/* Separator */
+.tseo-separator {
+  width: 1px;
+  height: 20px;
+  background: var(--tseo-border);
+  flex-shrink: 0;
+}
+
+/* Toggle Button */
+.tseo-toggle-btn {
+  background: var(--tseo-bg-tertiary);
+  border: none;
+  color: #00aaff;
+  padding: 4px 10px;
+  border-radius: 3px;
+  cursor: pointer;
+  font-size: 14px;
+  margin-left: auto;
+  transition: background 0.2s;
+  flex-shrink: 0;
+}
+
+.tseo-toggle-btn:hover {
+  background: var(--tseo-bg-hover);
+}
+
+/* ========================================
+   Expanded Details Panel
+   ======================================== */
+
+.tseo-details-panel {
+  display: none;
+  background: var(--tseo-bg-secondary);
+  border-top: 1px solid var(--tseo-border);
+  max-height: 500px;
+  overflow-y: auto;
+}
+
+.tseo-details-panel.tseo-open {
+  display: block;
+}
+
+/* ========================================
+   Tab Navigation
+   ======================================== */
+
+.tseo-tabs {
+  display: flex;
+  background: var(--tseo-bg-primary);
+  border-bottom: 1px solid var(--tseo-border);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.tseo-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.tseo-tab {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 16px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--tseo-text-secondary);
+  background: none;
+  border: none;
+  border-bottom: 2px solid transparent;
+  cursor: pointer;
+  transition: color 0.2s, border-color 0.2s;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.tseo-tab:hover {
+  color: var(--tseo-text-primary);
+  background: var(--tseo-bg-tertiary);
+}
+
+.tseo-tab.tseo-active {
+  color: #f48120;
+  border-bottom-color: #f48120;
+}
+
+.tseo-tab-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.tseo-tab-badge.tseo-badge-error {
+  background: rgba(255, 68, 68, 0.2);
+  color: #ff4444;
+}
+
+.tseo-tab-badge.tseo-badge-warning {
+  background: rgba(255, 204, 0, 0.2);
+  color: #ffcc00;
+}
+
+.tseo-tab-badge.tseo-badge-success {
+  background: rgba(0, 255, 136, 0.2);
+  color: #00ff88;
+}
+
+.tseo-tab-badge.tseo-badge-info {
+  background: rgba(0, 170, 255, 0.2);
+  color: #00aaff;
+}
+
+/* ========================================
+   Tab Content
+   ======================================== */
+
+.tseo-tab-content {
+  display: none;
+  padding: 12px 16px;
+}
+
+.tseo-tab-content.tseo-active {
+  display: block;
+}
+
+.tseo-tab-content .tseo-loading {
+  text-align: center;
+  color: var(--tseo-text-muted);
+  font-style: italic;
+  padding: 20px 0;
+}
+
+/* ========================================
+   Section Headers
+   ======================================== */
+
+.tseo-section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 0;
+  margin-bottom: 8px;
+  border-bottom: 1px solid var(--tseo-border);
+}
+
+.tseo-section-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--tseo-text-primary);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.tseo-section-count {
+  font-size: 11px;
+  color: var(--tseo-text-secondary);
+}
+
+/* Highlight toggle checkbox */
+.tseo-highlight-toggle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--tseo-text-secondary);
+  cursor: pointer;
+}
+
+.tseo-highlight-toggle input[type="checkbox"] {
+  accent-color: #f48120;
+  cursor: pointer;
+}
+
+/* ========================================
+   Issue Items
+   ======================================== */
+
+.tseo-issue {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px 10px;
+  margin-bottom: 4px;
+  border-radius: 4px;
+  background: var(--tseo-bg-tertiary);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.tseo-issue-icon {
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+  margin-top: 2px;
+}
+
+.tseo-issue.tseo-issue-error .tseo-issue-icon { color: #ff4444; }
+.tseo-issue.tseo-issue-warning .tseo-issue-icon { color: #ffcc00; }
+.tseo-issue.tseo-issue-info .tseo-issue-icon { color: #00aaff; }
+.tseo-issue.tseo-issue-pass .tseo-issue-icon { color: #00ff88; }
+
+.tseo-issue-text {
+  flex: 1;
+  color: var(--tseo-text-primary);
+}
+
+.tseo-issue-text code {
+  background: var(--tseo-bg-hover);
+  padding: 1px 4px;
+  border-radius: 3px;
+  font-size: 11px;
+  font-family: 'SF Mono', Monaco, 'Cascadia Code', monospace;
+}
+
+/* ========================================
+   Heading Tree
+   ======================================== */
+
+.tseo-heading-tree {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.tseo-heading-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  margin-bottom: 2px;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.tseo-heading-item:hover {
+  background: var(--tseo-bg-tertiary);
+}
+
+.tseo-heading-level {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 3px;
+  font-size: 10px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+/* Heading level colors */
+.tseo-heading-level.tseo-h1 { background: rgba(244, 129, 32, 0.2); color: #f48120; }
+.tseo-heading-level.tseo-h2 { background: rgba(0, 170, 255, 0.2); color: #00aaff; }
+.tseo-heading-level.tseo-h3 { background: rgba(0, 255, 136, 0.2); color: #00ff88; }
+.tseo-heading-level.tseo-h4 { background: rgba(255, 204, 0, 0.2); color: #ffcc00; }
+.tseo-heading-level.tseo-h5 { background: rgba(255, 136, 255, 0.2); color: #ff88ff; }
+.tseo-heading-level.tseo-h6 { background: rgba(136, 136, 136, 0.2); color: #888888; }
+
+.tseo-heading-text {
+  flex: 1;
+  font-size: 12px;
+  color: var(--tseo-text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tseo-heading-item.tseo-heading-error {
+  border-left: 2px solid #ff4444;
+}
+
+.tseo-heading-item.tseo-heading-warning {
+  border-left: 2px solid #ffcc00;
+}
+
+/* Indentation for heading hierarchy */
+.tseo-heading-indent-1 { padding-left: 10px; }
+.tseo-heading-indent-2 { padding-left: 26px; }
+.tseo-heading-indent-3 { padding-left: 42px; }
+.tseo-heading-indent-4 { padding-left: 58px; }
+.tseo-heading-indent-5 { padding-left: 74px; }
+.tseo-heading-indent-6 { padding-left: 90px; }
+
+/* ========================================
+   On-page Highlight Badges
+   ======================================== */
+
+.tseo-highlight-badge {
+  position: absolute;
+  z-index: 2147483646;
+  padding: 2px 6px;
+  border-radius: 3px;
+  font-size: 10px;
+  font-weight: 700;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  line-height: 1.2;
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.tseo-highlight-badge.tseo-badge-h1 { background: rgba(244, 129, 32, 0.9); color: #fff; }
+.tseo-highlight-badge.tseo-badge-h2 { background: rgba(0, 170, 255, 0.9); color: #fff; }
+.tseo-highlight-badge.tseo-badge-h3 { background: rgba(0, 255, 136, 0.9); color: #000; }
+.tseo-highlight-badge.tseo-badge-h4 { background: rgba(255, 204, 0, 0.9); color: #000; }
+.tseo-highlight-badge.tseo-badge-h5 { background: rgba(255, 136, 255, 0.9); color: #000; }
+.tseo-highlight-badge.tseo-badge-h6 { background: rgba(136, 136, 136, 0.9); color: #fff; }
+
+/* ========================================
+   Meta Tag Display
+   ======================================== */
+
+.tseo-meta-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  margin-bottom: 6px;
+  background: var(--tseo-bg-tertiary);
+  border-radius: 4px;
+}
+
+.tseo-meta-label {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--tseo-text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.tseo-meta-value {
+  font-size: 12px;
+  color: var(--tseo-text-primary);
+  word-break: break-word;
+}
+
+.tseo-meta-missing {
+  font-size: 12px;
+  color: #ff4444;
+  font-style: italic;
+}
+
+.tseo-meta-char-count {
+  font-size: 10px;
+  margin-top: 2px;
+}
+
+.tseo-meta-char-count.tseo-char-good { color: #00ff88; }
+.tseo-meta-char-count.tseo-char-warn { color: #ffcc00; }
+.tseo-meta-char-count.tseo-char-bad { color: #ff4444; }
+
+/* ========================================
+   Links and Images Tables
+   ======================================== */
+
+.tseo-table-header {
+  display: grid;
+  gap: 8px;
+  padding: 8px 12px;
+  background: var(--tseo-bg-tertiary);
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--tseo-text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  border-radius: 4px 4px 0 0;
+  border-bottom: 1px solid var(--tseo-border);
+}
+
+.tseo-table-row {
+  display: grid;
+  gap: 8px;
+  padding: 8px 12px;
+  font-size: 11px;
+  align-items: center;
+  border-bottom: 1px solid var(--tseo-bg-primary);
+  transition: background 0.1s;
+}
+
+.tseo-table-row:last-child {
+  border-bottom: none;
+}
+
+.tseo-table-row:hover {
+  background: var(--tseo-bg-tertiary);
+}
+
+/* Links table grid */
+.tseo-links-header,
+.tseo-links-row {
+  grid-template-columns: 1fr 70px 60px 80px;
+}
+
+/* Images table grid */
+.tseo-images-header,
+.tseo-images-row {
+  grid-template-columns: 40px 1fr 70px 80px;
+}
+
+.tseo-table-url {
+  color: var(--tseo-text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-decoration: none;
+}
+
+.tseo-table-url:hover {
+  color: #00aaff;
+}
+
+.tseo-img-thumb {
+  width: 36px;
+  height: 36px;
+  object-fit: cover;
+  border-radius: 3px;
+  background: var(--tseo-bg-tertiary);
+  border: 1px solid var(--tseo-border);
+}
+
+.tseo-status-ok { color: #00ff88; }
+.tseo-status-redirect { color: #ffcc00; }
+.tseo-status-error { color: #ff4444; }
+.tseo-status-external { color: #00aaff; }
+
+/* ========================================
+   Schema Preview
+   ======================================== */
+
+.tseo-schema-block {
+  margin-bottom: 10px;
+  border-radius: 4px;
+  overflow: hidden;
+  border: 1px solid var(--tseo-border);
+}
+
+.tseo-schema-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  background: var(--tseo-bg-tertiary);
+}
+
+.tseo-schema-type {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 3px;
+  font-size: 11px;
+  font-weight: 600;
+  background: rgba(244, 129, 32, 0.2);
+  color: #f48120;
+}
+
+.tseo-schema-format {
+  font-size: 10px;
+  color: var(--tseo-text-muted);
+}
+
+.tseo-schema-json {
+  padding: 10px 12px;
+  font-family: 'SF Mono', Monaco, 'Cascadia Code', 'Consolas', monospace;
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--tseo-text-primary);
+  background: var(--tseo-bg-primary);
+  overflow-x: auto;
+  white-space: pre-wrap;
+  word-break: break-all;
+  max-height: 200px;
+  overflow-y: auto;
+}
+
+.tseo-schema-json::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.tseo-schema-json::-webkit-scrollbar-track {
+  background: var(--tseo-bg-primary);
+}
+
+.tseo-schema-json::-webkit-scrollbar-thumb {
+  background: var(--tseo-bg-hover);
+  border-radius: 3px;
+}
+
+/* ========================================
+   Performance Metrics
+   ======================================== */
+
+.tseo-perf-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.tseo-perf-card {
+  padding: 12px;
+  background: var(--tseo-bg-tertiary);
+  border-radius: 6px;
+  text-align: center;
+}
+
+.tseo-perf-value {
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.2;
+  margin-bottom: 4px;
+}
+
+.tseo-perf-value.tseo-perf-good { color: #00ff88; }
+.tseo-perf-value.tseo-perf-average { color: #ffcc00; }
+.tseo-perf-value.tseo-perf-poor { color: #ff4444; }
+
+.tseo-perf-label {
+  font-size: 10px;
+  color: var(--tseo-text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+/* ========================================
+   Scrollbar Styling
+   ======================================== */
+
+.tseo-details-panel::-webkit-scrollbar {
+  width: 8px;
+}
+
+.tseo-details-panel::-webkit-scrollbar-track {
+  background: var(--tseo-bg-primary);
+}
+
+.tseo-details-panel::-webkit-scrollbar-thumb {
+  background: var(--tseo-bg-hover);
+  border-radius: 4px;
+}
+
+.tseo-details-panel::-webkit-scrollbar-thumb:hover {
+  background: var(--tseo-text-secondary);
+}
+
+/* ========================================
+   Hide Bar
+   ======================================== */
+
+#tseo-bar.tseo-hidden {
+  display: none !important;
+}
+
+/* ========================================
+   No Data / Empty States
+   ======================================== */
+
+.tseo-empty {
+  padding: 20px;
+  text-align: center;
+  color: var(--tseo-text-muted);
+  font-style: italic;
+}
+
+/* ========================================
+   Responsive Adjustments
+   ======================================== */
+
+@media (max-width: 1000px) {
+  .tseo-bar-compact {
+    gap: 8px;
+    padding: 6px 8px;
+  }
+
+  .tseo-summary-item {
+    padding: 2px 6px;
+  }
+
+  .tseo-table-header,
+  .tseo-table-row {
+    font-size: 10px;
+    gap: 4px;
+  }
+
+  .tseo-perf-grid {
+    grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+  }
+}
+
+@media (max-width: 700px) {
+  .tseo-bar-compact {
+    flex-wrap: wrap;
+  }
+
+  .tseo-separator {
+    display: none;
+  }
+
+  .tseo-summary-items {
+    flex-wrap: wrap;
+    width: 100%;
+    justify-content: flex-start;
+  }
+
+  .tseo-tabs {
+    overflow-x: auto;
+  }
+
+  .tseo-tab {
+    padding: 8px 10px;
+    font-size: 11px;
+  }
+
+  .tseo-perf-grid {
+    grid-template-columns: repeat(auto-fill, minmax(90px, 1fr));
+  }
+}

@@ -1,0 +1,41 @@
+{
+  "manifest_version": 3,
+  "name": "Technical SEO Analyzer",
+  "version": "1.0.0",
+  "description": "All-in-one technical SEO analysis tool - detect heading issues, meta tag problems, link errors, image optimization, structured data, and performance indicators",
+  "icons": {
+    "128": "icons/tseo-logo.svg"
+  },
+  "action": {
+    "default_icon": {
+      "128": "icons/tseo-logo.svg"
+    },
+    "default_title": "Technical SEO Analyzer",
+    "default_popup": "popup.html"
+  },
+  "permissions": [
+    "storage",
+    "activeTab",
+    "tabs"
+  ],
+  "host_permissions": [
+    "<all_urls>"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "web_accessible_resources": [
+    {
+      "resources": ["icons/tseo-logo.svg"],
+      "matches": ["<all_urls>"]
+    }
+  ],
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["content.js"],
+      "css": ["styles.css"],
+      "run_at": "document_end"
+    }
+  ]
+}

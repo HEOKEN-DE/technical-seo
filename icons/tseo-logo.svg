@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <defs>
+    <linearGradient id="bg-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1a1a2e"/>
+      <stop offset="100%" stop-color="#16213e"/>
+    </linearGradient>
+    <linearGradient id="accent-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f4a120"/>
+      <stop offset="100%" stop-color="#f48120"/>
+    </linearGradient>
+  </defs>
+  <!-- Background rounded rectangle -->
+  <rect x="4" y="4" width="120" height="120" rx="24" ry="24" fill="url(#bg-grad)" stroke="#2a2a3e" stroke-width="2"/>
+  <!-- Magnifying glass body -->
+  <circle cx="56" cy="56" r="26" fill="none" stroke="url(#accent-grad)" stroke-width="6" stroke-linecap="round"/>
+  <!-- Magnifying glass handle -->
+  <line x1="74" y1="74" x2="98" y2="98" stroke="url(#accent-grad)" stroke-width="7" stroke-linecap="round"/>
+  <!-- Code bracket left < inside glass -->
+  <polyline points="50,46 40,56 50,66" fill="none" stroke="#e0e0e0" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Code bracket right > inside glass -->
+  <polyline points="62,46 72,56 62,66" fill="none" stroke="#e0e0e0" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- SEO text -->
+  <text x="34" y="108" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="28" font-weight="800" letter-spacing="4">
+    <tspan fill="#e0e0e0">S</tspan><tspan fill="#f48120">EO</tspan>
+  </text>
+</svg>
