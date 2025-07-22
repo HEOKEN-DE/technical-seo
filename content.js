@@ -30,6 +30,20 @@
     return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 256 256" fill="currentColor" class="tseo-icon"><path d="${path}"/></svg>`;
   }
 
+  /**
+   * Format byte values into human-readable units.
+   *
+   * @param {number} bytes Raw byte count.
+   * @returns {string} Formatted string (e.g. "1.5 MB").
+   */
+  function formatBytes(bytes) {
+    if (bytes === 0) return '0 B';
+    const k = 1024;
+    const sizes = ['B', 'KB', 'MB', 'GB'];
+    const i = Math.floor(Math.log(bytes) / Math.log(k));
+    return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
+  }
+
   // ========================================
   // State
   // ========================================
@@ -404,15 +418,1129 @@
   }
 
   // ========================================
-  // Placeholder Render Functions (to be filled by analysis modules)
+  // Helper: Render Issues List
   // ========================================
 
-  function renderHeadingsTab(data) { /* TODO: Task 4 */ }
-  function renderMetaTab(data) { /* TODO: Task 5 */ }
-  function renderLinksTab(data) { /* TODO: Task 6 */ }
-  function renderImagesTab(data) { /* TODO: Task 7 */ }
-  function renderSchemaTab(data) { /* TODO: Task 8 */ }
-  function renderPerformanceTab(data) { /* TODO: Task 9 */ }
+  /**
+   * Build HTML for an array of issue objects.
+   *
+   * @param {Array<{type: string, message: string}>} issues
+   * @returns {string} HTML string
+   */
+  function renderIssues(issues) {
+    if (!issues || issues.length === 0) return '';
+    return issues.map(issue => {
+      const typeClass = issue.type === 'error' ? 'tseo-issue-error'
+        : issue.type === 'warning' ? 'tseo-issue-warning'
+        : issue.type === 'pass' ? 'tseo-issue-pass'
+        : 'tseo-issue-info';
+      const iconChar = issue.type === 'error' ? '\u2717'
+        : issue.type === 'warning' ? '\u26A0'
+        : issue.type === 'pass' ? '\u2713'
+        : '\u2139';
+      return `<div class="tseo-issue ${typeClass}">
+        <span class="tseo-issue-icon">${iconChar}</span>
+        <span class="tseo-issue-text">${issue.message}</span>
+      </div>`;
+    }).join('');
+  }
+
+  // ========================================
+  // Task 4: Headings Analysis
+  // ========================================
+
+  /**
+   * Analyse all heading elements on the page.
+   *
+   * @returns {{ headings: Array, issues: Array, counts: Object }}
+   */
+  function analyzeHeadings() {
+    const headingEls = document.querySelectorAll('h1, h2, h3, h4, h5, h6');
+    const headings = [];
+    const issues = [];
+    const counts = { h1: 0, h2: 0, h3: 0, h4: 0, h5: 0, h6: 0, total: 0 };
+
+    headingEls.forEach(el => {
+      // Skip headings inside our own bar
+      if (el.closest('#tseo-bar')) return;
+
+      const level = parseInt(el.tagName.charAt(1), 10);
+      const text = (el.textContent || '').trim();
+      const isEmpty = text.length === 0;
+      const isTooLong = text.length > 70;
+
+      counts[`h${level}`]++;
+      counts.total++;
+
+      headings.push({ level, text, element: el, isEmpty, isTooLong });
+    });
+
+    // Missing H1
+    if (counts.h1 === 0) {
+      issues.push({ type: 'error', message: 'No <code>&lt;h1&gt;</code> tag found on this page.' });
+    }
+
+    // Multiple H1s
+    if (counts.h1 > 1) {
+      issues.push({ type: 'warning', message: `Multiple <code>&lt;h1&gt;</code> tags found (${counts.h1}). Best practice is to have exactly one.` });
+    }
+
+    // Skipped levels
+    let prevLevel = 0;
+    for (const h of headings) {
+      if (prevLevel > 0 && h.level > prevLevel + 1) {
+        issues.push({ type: 'warning', message: `Heading level skipped: <code>&lt;h${prevLevel}&gt;</code> \u2192 <code>&lt;h${h.level}&gt;</code> (missing <code>&lt;h${prevLevel + 1}&gt;</code>).` });
+      }
+      prevLevel = h.level;
+    }
+
+    // Empty headings
+    const emptyCount = headings.filter(h => h.isEmpty).length;
+    if (emptyCount > 0) {
+      issues.push({ type: 'error', message: `${emptyCount} empty heading${emptyCount > 1 ? 's' : ''} found.` });
+    }
+
+    // Too-long headings
+    const longCount = headings.filter(h => h.isTooLong).length;
+    if (longCount > 0) {
+      issues.push({ type: 'warning', message: `${longCount} heading${longCount > 1 ? 's' : ''} longer than 70 characters.` });
+    }
+
+    // All good
+    if (issues.length === 0 && counts.total > 0) {
+      issues.push({ type: 'pass', message: 'Heading structure looks good.' });
+    }
+
+    return { headings, issues, counts };
+  }
+
+  /**
+   * Render the Headings tab content.
+   *
+   * @param {{ headings: Array, issues: Array, counts: Object }} data
+   */
+  function renderHeadingsTab(data) {
+    const container = barElement.querySelector('.tseo-tab-content[data-tab="headings"]');
+    if (!container) return;
+
+    let html = '';
+
+    // Issues
+    html += renderIssues(data.issues);
+
+    // Highlight toggle
+    html += `<div class="tseo-section-header">
+      <span class="tseo-section-title">Heading Structure</span>
+      <label class="tseo-highlight-toggle"><input type="checkbox" id="tseo-highlight-headings"> Highlight headings on page</label>
+    </div>`;
+
+    // Heading tree
+    if (data.headings.length === 0) {
+      html += '<div class="tseo-empty">No headings found on this page.</div>';
+    } else {
+      html += '<ul class="tseo-heading-tree">';
+      data.headings.forEach((h, idx) => {
+        const issueClass = h.isEmpty ? ' tseo-heading-error' : h.isTooLong ? ' tseo-heading-warning' : '';
+        const issueIndicator = h.isEmpty ? ' <span style="color:#ff4444;font-size:10px;">(empty)</span>'
+          : h.isTooLong ? ' <span style="color:#ffcc00;font-size:10px;">(too long)</span>' : '';
+        html += `<li class="tseo-heading-item tseo-heading-indent-${h.level}${issueClass}" data-heading-idx="${idx}" style="padding-left:${h.level * 16}px;">
+          <span class="tseo-heading-level tseo-h${h.level}">H${h.level}</span>
+          <span class="tseo-heading-text">${h.text || '<em style="color:#ff4444;">empty</em>'}</span>
+          ${issueIndicator}
+        </li>`;
+      });
+      html += '</ul>';
+    }
+
+    container.innerHTML = html;
+
+    // Click to scroll to heading
+    container.querySelectorAll('.tseo-heading-item').forEach(item => {
+      item.style.cursor = 'pointer';
+      item.addEventListener('click', () => {
+        const idx = parseInt(item.dataset.headingIdx, 10);
+        const heading = data.headings[idx];
+        if (heading && heading.element) {
+          heading.element.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          heading.element.style.transition = 'outline 0.2s';
+          heading.element.style.outline = '3px solid #f48120';
+          setTimeout(() => { heading.element.style.outline = ''; }, 2000);
+        }
+      });
+    });
+
+    // Highlight toggle handler
+    const checkbox = container.querySelector('#tseo-highlight-headings');
+    if (checkbox) {
+      checkbox.addEventListener('change', () => {
+        // Remove existing badges
+        document.querySelectorAll('.tseo-highlight-badge').forEach(b => b.remove());
+
+        if (checkbox.checked) {
+          data.headings.forEach(h => {
+            if (!h.element) return;
+            const rect = h.element.getBoundingClientRect();
+            const badge = document.createElement('div');
+            badge.className = `tseo-highlight-badge tseo-badge-h${h.level}`;
+            badge.textContent = `H${h.level}`;
+            badge.style.top = (window.scrollY + rect.top) + 'px';
+            badge.style.left = (window.scrollX + rect.left - 40) + 'px';
+            document.body.appendChild(badge);
+          });
+        }
+      });
+    }
+  }
+
+  // ========================================
+  // Task 5: Meta Tags Analysis
+  // ========================================
+
+  /**
+   * Analyse meta tags, title, canonical, OG, Twitter cards, hreflang.
+   *
+   * @returns {{ results: Object, issues: Array }}
+   */
+  function analyzeMeta() {
+    const issues = [];
+    const results = {};
+
+    // Title
+    const titleEl = document.querySelector('title');
+    const titleValue = titleEl ? titleEl.textContent.trim() : '';
+    results.title = { value: titleValue, length: titleValue.length };
+    if (!titleValue) {
+      issues.push({ type: 'error', message: 'Missing <code>&lt;title&gt;</code> tag.' });
+    } else if (titleValue.length < 10) {
+      issues.push({ type: 'warning', message: `Title is too short (${titleValue.length} chars). Recommended: 10-60 characters.` });
+    } else if (titleValue.length > 60) {
+      issues.push({ type: 'warning', message: `Title is too long (${titleValue.length} chars). Recommended: max 60 characters.` });
+    }
+
+    // Meta Description
+    const descEl = document.querySelector('meta[name="description"]');
+    const descValue = descEl ? (descEl.getAttribute('content') || '').trim() : '';
+    results.description = { value: descValue, length: descValue.length };
+    if (!descValue) {
+      issues.push({ type: 'error', message: 'Missing meta description.' });
+    } else if (descValue.length > 160) {
+      issues.push({ type: 'warning', message: `Meta description is too long (${descValue.length} chars). Recommended: max 160 characters.` });
+    }
+
+    // Canonical
+    const canonicalEl = document.querySelector('link[rel="canonical"]');
+    const canonicalValue = canonicalEl ? (canonicalEl.getAttribute('href') || '').trim() : '';
+    results.canonical = { value: canonicalValue };
+    if (!canonicalValue) {
+      issues.push({ type: 'warning', message: 'No canonical URL specified.' });
+    }
+
+    // Robots
+    const robotsEl = document.querySelector('meta[name="robots"]');
+    const robotsValue = robotsEl ? (robotsEl.getAttribute('content') || '').trim() : '';
+    results.robots = { value: robotsValue };
+    if (robotsValue.toLowerCase().includes('noindex')) {
+      issues.push({ type: 'error', message: 'Page is set to <code>noindex</code>. Search engines will not index this page.' });
+    }
+
+    // Viewport
+    const viewportEl = document.querySelector('meta[name="viewport"]');
+    const viewportValue = viewportEl ? (viewportEl.getAttribute('content') || '').trim() : '';
+    results.viewport = { value: viewportValue };
+    if (!viewportValue) {
+      issues.push({ type: 'error', message: 'Missing viewport meta tag. Page may not be mobile-friendly.' });
+    }
+
+    // Charset
+    const charsetEl = document.querySelector('meta[charset]') || document.querySelector('meta[http-equiv="Content-Type"]');
+    const charsetValue = charsetEl ? (charsetEl.getAttribute('charset') || charsetEl.getAttribute('content') || '').trim() : '';
+    results.charset = { value: charsetValue };
+    if (!charsetValue) {
+      issues.push({ type: 'warning', message: 'No charset declaration found.' });
+    }
+
+    // Open Graph
+    const ogTags = ['og:title', 'og:description', 'og:image', 'og:url', 'og:type'];
+    results.openGraph = {};
+    const missingOG = [];
+    ogTags.forEach(tag => {
+      const el = document.querySelector(`meta[property="${tag}"]`);
+      const val = el ? (el.getAttribute('content') || '').trim() : '';
+      results.openGraph[tag] = val;
+      if (!val) missingOG.push(tag);
+    });
+    if (missingOG.length > 0) {
+      issues.push({ type: 'warning', message: `Missing Open Graph tags: <code>${missingOG.join('</code>, <code>')}</code>` });
+    }
+
+    // Twitter Card
+    const twitterTags = ['twitter:card', 'twitter:title', 'twitter:description', 'twitter:image'];
+    results.twitterCard = {};
+    const missingTwitter = [];
+    twitterTags.forEach(tag => {
+      const el = document.querySelector(`meta[name="${tag}"]`) || document.querySelector(`meta[property="${tag}"]`);
+      const val = el ? (el.getAttribute('content') || '').trim() : '';
+      results.twitterCard[tag] = val;
+      if (!val) missingTwitter.push(tag);
+    });
+    if (missingTwitter.length > 0) {
+      issues.push({ type: 'info', message: `Missing Twitter Card tags: <code>${missingTwitter.join('</code>, <code>')}</code>` });
+    }
+
+    // Hreflang
+    const hreflangEls = document.querySelectorAll('link[rel="alternate"][hreflang]');
+    results.hreflang = [];
+    hreflangEls.forEach(el => {
+      results.hreflang.push({ lang: el.getAttribute('hreflang'), href: el.getAttribute('href') });
+    });
+
+    // All good
+    if (issues.length === 0) {
+      issues.push({ type: 'pass', message: 'All meta tags look good.' });
+    }
+
+    return { results, issues };
+  }
+
+  /**
+   * Render the Meta tab content.
+   *
+   * @param {{ results: Object, issues: Array }} data
+   */
+  function renderMetaTab(data) {
+    const container = barElement.querySelector('.tseo-tab-content[data-tab="meta"]');
+    if (!container) return;
+
+    const r = data.results;
+    let html = '';
+
+    // Issues
+    html += renderIssues(data.issues);
+
+    html += '<div class="tseo-section-header"><span class="tseo-section-title">Meta Tags</span></div>';
+
+    // Helper for char count coloring
+    function charCountHtml(length, good, warn) {
+      const cls = length === 0 ? 'tseo-char-bad'
+        : length <= good ? 'tseo-char-good'
+        : length <= warn ? 'tseo-char-warn'
+        : 'tseo-char-bad';
+      return `<span class="tseo-meta-char-count ${cls}">${length} characters</span>`;
+    }
+
+    // Title
+    html += `<div class="tseo-meta-item">
+      <div class="tseo-meta-label">Title</div>
+      ${r.title.value ? `<div class="tseo-meta-value">${escapeHtml(r.title.value)}</div>` : '<div class="tseo-meta-missing">Not set</div>'}
+      ${charCountHtml(r.title.length, 60, 70)}
+    </div>`;
+
+    // Description
+    html += `<div class="tseo-meta-item">
+      <div class="tseo-meta-label">Meta Description</div>
+      ${r.description.value ? `<div class="tseo-meta-value">${escapeHtml(r.description.value)}</div>` : '<div class="tseo-meta-missing">Not set</div>'}
+      ${charCountHtml(r.description.length, 160, 200)}
+    </div>`;
+
+    // Canonical
+    html += `<div class="tseo-meta-item">
+      <div class="tseo-meta-label">Canonical URL</div>
+      ${r.canonical.value ? `<div class="tseo-meta-value">${escapeHtml(r.canonical.value)}</div>` : '<div class="tseo-meta-missing">Not set</div>'}
+    </div>`;
+
+    // Robots
+    html += `<div class="tseo-meta-item">
+      <div class="tseo-meta-label">Robots</div>
+      ${r.robots.value ? `<div class="tseo-meta-value">${escapeHtml(r.robots.value)}</div>` : '<div class="tseo-meta-value" style="color:var(--tseo-text-muted);">Not set (defaults to index, follow)</div>'}
+    </div>`;
+
+    // Viewport
+    html += `<div class="tseo-meta-item">
+      <div class="tseo-meta-label">Viewport</div>
+      ${r.viewport.value ? `<div class="tseo-meta-value">${escapeHtml(r.viewport.value)}</div>` : '<div class="tseo-meta-missing">Not set</div>'}
+    </div>`;
+
+    // Charset
+    html += `<div class="tseo-meta-item">
+      <div class="tseo-meta-label">Charset</div>
+      ${r.charset.value ? `<div class="tseo-meta-value">${escapeHtml(r.charset.value)}</div>` : '<div class="tseo-meta-missing">Not set</div>'}
+    </div>`;
+
+    // Open Graph
+    html += '<div class="tseo-section-header"><span class="tseo-section-title">Open Graph</span></div>';
+    for (const [tag, val] of Object.entries(r.openGraph)) {
+      html += `<div class="tseo-meta-item">
+        <div class="tseo-meta-label">${escapeHtml(tag)}</div>
+        ${val ? `<div class="tseo-meta-value">${escapeHtml(val)}</div>` : '<div class="tseo-meta-missing">Not set</div>'}
+      </div>`;
+    }
+
+    // Twitter Card
+    html += '<div class="tseo-section-header"><span class="tseo-section-title">Twitter Card</span></div>';
+    for (const [tag, val] of Object.entries(r.twitterCard)) {
+      html += `<div class="tseo-meta-item">
+        <div class="tseo-meta-label">${escapeHtml(tag)}</div>
+        ${val ? `<div class="tseo-meta-value">${escapeHtml(val)}</div>` : '<div class="tseo-meta-missing">Not set</div>'}
+      </div>`;
+    }
+
+    // Hreflang
+    if (r.hreflang.length > 0) {
+      html += '<div class="tseo-section-header"><span class="tseo-section-title">Hreflang</span></div>';
+      r.hreflang.forEach(h => {
+        html += `<div class="tseo-meta-item">
+          <div class="tseo-meta-label">${escapeHtml(h.lang)}</div>
+          <div class="tseo-meta-value">${escapeHtml(h.href)}</div>
+        </div>`;
+      });
+    }
+
+    container.innerHTML = html;
+  }
+
+  /**
+   * Escape HTML special characters to prevent XSS.
+   *
+   * @param {string} str
+   * @returns {string}
+   */
+  function escapeHtml(str) {
+    const div = document.createElement('div');
+    div.textContent = str;
+    return div.innerHTML;
+  }
+
+  // ========================================
+  // Task 6: Links Analysis
+  // ========================================
+
+  /**
+   * Analyse all links on the page.
+   *
+   * @returns {{ results: Object, problemLinks: Array }}
+   */
+  function analyzeLinks() {
+    const allLinks = document.querySelectorAll('a');
+    const currentHost = window.location.hostname;
+    const issues = [];
+    const problemLinks = [];
+    let total = 0, internal = 0, external = 0, nofollow = 0, dofollow = 0;
+
+    allLinks.forEach(link => {
+      // Skip links inside our bar
+      if (link.closest('#tseo-bar')) return;
+
+      total++;
+      const href = (link.getAttribute('href') || '').trim();
+      const rel = (link.getAttribute('rel') || '').toLowerCase();
+      const target = (link.getAttribute('target') || '').trim();
+      const text = (link.textContent || '').trim();
+      const hasImg = link.querySelector('img') !== null;
+      const ariaLabel = (link.getAttribute('aria-label') || '').trim();
+      const linkProblems = [];
+
+      // Determine internal vs external
+      let isExternal = false;
+      try {
+        if (href && !href.startsWith('#') && !href.startsWith('javascript:') && !href.startsWith('mailto:') && !href.startsWith('tel:')) {
+          const url = new URL(href, window.location.href);
+          isExternal = url.hostname !== currentHost;
+        }
+      } catch (e) {
+        // Invalid URL
+      }
+
+      if (isExternal) {
+        external++;
+      } else {
+        internal++;
+      }
+
+      // Nofollow check
+      if (rel.includes('nofollow')) {
+        nofollow++;
+      } else {
+        dofollow++;
+      }
+
+      // Problem: empty/invalid href
+      if (!href || href === '#' || href === 'javascript:void(0)' || href === 'javascript:;' || href === 'javascript:void(0);') {
+        linkProblems.push('Empty or invalid href');
+      }
+
+      // Problem: missing anchor text
+      if (!text && !hasImg && !ariaLabel) {
+        linkProblems.push('Missing anchor text');
+      }
+
+      // Problem: external link with target="_blank" without rel="noopener"
+      if (isExternal && target === '_blank' && !rel.includes('noopener')) {
+        linkProblems.push('Missing rel="noopener" on target="_blank"');
+      }
+
+      if (linkProblems.length > 0) {
+        problemLinks.push({
+          element: link,
+          text: text || ariaLabel || '[no text]',
+          href: href || '[none]',
+          isExternal,
+          issues: linkProblems
+        });
+      }
+    });
+
+    // Generate issues
+    if (problemLinks.length > 0) {
+      const emptyHrefCount = problemLinks.filter(l => l.issues.includes('Empty or invalid href')).length;
+      const missingTextCount = problemLinks.filter(l => l.issues.includes('Missing anchor text')).length;
+      const missingNoopenerCount = problemLinks.filter(l => l.issues.includes('Missing rel="noopener" on target="_blank"')).length;
+
+      if (emptyHrefCount > 0) {
+        issues.push({ type: 'error', message: `${emptyHrefCount} link${emptyHrefCount > 1 ? 's' : ''} with empty or invalid href.` });
+      }
+      if (missingTextCount > 0) {
+        issues.push({ type: 'warning', message: `${missingTextCount} link${missingTextCount > 1 ? 's' : ''} missing anchor text.` });
+      }
+      if (missingNoopenerCount > 0) {
+        issues.push({ type: 'warning', message: `${missingNoopenerCount} external link${missingNoopenerCount > 1 ? 's' : ''} with <code>target="_blank"</code> missing <code>rel="noopener"</code>.` });
+      }
+    }
+
+    if (issues.length === 0 && total > 0) {
+      issues.push({ type: 'pass', message: 'All links look good.' });
+    }
+
+    return {
+      results: { total, internal, external, nofollow, dofollow, issues },
+      problemLinks
+    };
+  }
+
+  /**
+   * Render the Links tab content.
+   *
+   * @param {{ results: Object, problemLinks: Array }} data
+   */
+  function renderLinksTab(data) {
+    const container = barElement.querySelector('.tseo-tab-content[data-tab="links"]');
+    if (!container) return;
+
+    const r = data.results;
+    let html = '';
+
+    // Summary stats
+    html += `<div class="tseo-section-header">
+      <span class="tseo-section-title">Link Summary</span>
+      <span class="tseo-section-count">Total: ${r.total} | Internal: ${r.internal} | External: ${r.external} | Dofollow: ${r.dofollow} | Nofollow: ${r.nofollow}</span>
+    </div>`;
+
+    // Issues
+    html += renderIssues(r.issues);
+
+    // Problem links table
+    if (data.problemLinks.length > 0) {
+      html += '<div class="tseo-section-header"><span class="tseo-section-title">Problem Links</span></div>';
+      html += `<div class="tseo-table-header tseo-links-header">
+        <span>Link Text</span><span>Type</span><span>Issues</span><span>URL</span>
+      </div>`;
+      data.problemLinks.forEach((link, idx) => {
+        const typeLabel = link.isExternal ? '<span class="tseo-status-external">ext</span>' : '<span class="tseo-status-ok">int</span>';
+        html += `<div class="tseo-table-row tseo-links-row" data-link-idx="${idx}" style="cursor:pointer;">
+          <span class="tseo-table-url" title="${escapeHtml(link.text)}">${escapeHtml(link.text)}</span>
+          <span>${typeLabel}</span>
+          <span style="color:#ff4444;font-size:10px;">${link.issues.join(', ')}</span>
+          <span class="tseo-table-url" title="${escapeHtml(link.href)}">${escapeHtml(link.href)}</span>
+        </div>`;
+      });
+    }
+
+    if (r.total === 0) {
+      html += '<div class="tseo-empty">No links found on this page.</div>';
+    }
+
+    container.innerHTML = html;
+
+    // Click to scroll
+    container.querySelectorAll('.tseo-table-row[data-link-idx]').forEach(row => {
+      row.addEventListener('click', () => {
+        const idx = parseInt(row.dataset.linkIdx, 10);
+        const link = data.problemLinks[idx];
+        if (link && link.element) {
+          link.element.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          link.element.style.transition = 'outline 0.2s';
+          link.element.style.outline = '3px solid #f48120';
+          setTimeout(() => { link.element.style.outline = ''; }, 2000);
+        }
+      });
+    });
+  }
+
+  // ========================================
+  // Task 7: Images Analysis
+  // ========================================
+
+  /**
+   * Analyse all images on the page.
+   *
+   * @returns {{ images: Array, issues: Array, stats: Object }}
+   */
+  function analyzeImages() {
+    const imgEls = document.querySelectorAll('img');
+    const issues = [];
+    const images = [];
+    let total = 0, missingAlt = 0, missingDimensions = 0, notLazy = 0, oversized = 0;
+
+    // Approximate fold position
+    const foldY = window.innerHeight;
+
+    imgEls.forEach(img => {
+      // Skip images inside our bar
+      if (img.closest('#tseo-bar')) return;
+
+      total++;
+      const problems = [];
+      const src = img.getAttribute('src') || img.getAttribute('data-src') || '';
+      const alt = img.getAttribute('alt');
+      const hasWidth = img.hasAttribute('width') || (img.style.width && img.style.width !== 'auto');
+      const hasHeight = img.hasAttribute('height') || (img.style.height && img.style.height !== 'auto');
+      const loading = (img.getAttribute('loading') || '').toLowerCase();
+      const rect = img.getBoundingClientRect();
+
+      // Missing alt
+      if (alt === null) {
+        missingAlt++;
+        problems.push('Missing alt attribute');
+      } else if (alt.trim() === '' && !img.getAttribute('role')) {
+        // Empty alt is ok for decorative images with role="presentation"
+        // but flag if no role is set
+        problems.push('Empty alt text (ok if decorative)');
+      }
+
+      // Missing width/height (CLS risk)
+      if (!hasWidth || !hasHeight) {
+        missingDimensions++;
+        problems.push('Missing width/height (CLS risk)');
+      }
+
+      // Not lazy loaded below fold
+      if (rect.top > foldY && loading !== 'lazy') {
+        notLazy++;
+        problems.push('Below fold, not lazy-loaded');
+      }
+
+      // Oversized: natural dimensions > 2x displayed
+      if (img.naturalWidth > 0 && img.width > 0 && img.naturalWidth > img.width * 2) {
+        oversized++;
+        problems.push(`Oversized: ${img.naturalWidth}x${img.naturalHeight} displayed at ${img.width}x${img.height}`);
+      }
+
+      if (problems.length > 0) {
+        images.push({
+          element: img,
+          src,
+          problems,
+          naturalWidth: img.naturalWidth,
+          naturalHeight: img.naturalHeight,
+          displayWidth: img.width,
+          displayHeight: img.height
+        });
+      }
+    });
+
+    // Build issues
+    if (missingAlt > 0) {
+      issues.push({ type: 'error', message: `${missingAlt} image${missingAlt > 1 ? 's' : ''} missing alt attribute.` });
+    }
+    if (missingDimensions > 0) {
+      issues.push({ type: 'warning', message: `${missingDimensions} image${missingDimensions > 1 ? 's' : ''} missing explicit width/height (CLS risk).` });
+    }
+    if (notLazy > 0) {
+      issues.push({ type: 'warning', message: `${notLazy} below-fold image${notLazy > 1 ? 's' : ''} not using lazy loading.` });
+    }
+    if (oversized > 0) {
+      issues.push({ type: 'warning', message: `${oversized} image${oversized > 1 ? 's' : ''} significantly oversized for display dimensions.` });
+    }
+    if (issues.length === 0 && total > 0) {
+      issues.push({ type: 'pass', message: 'All images look good.' });
+    }
+
+    return {
+      images,
+      issues,
+      stats: { total, missingAlt, missingDimensions, notLazy, oversized }
+    };
+  }
+
+  /**
+   * Render the Images tab content.
+   *
+   * @param {{ images: Array, issues: Array, stats: Object }} data
+   */
+  function renderImagesTab(data) {
+    const container = barElement.querySelector('.tseo-tab-content[data-tab="images"]');
+    if (!container) return;
+
+    const s = data.stats;
+    let html = '';
+
+    // Stats summary
+    html += `<div class="tseo-section-header">
+      <span class="tseo-section-title">Image Summary</span>
+      <span class="tseo-section-count">Total: ${s.total} | Missing Alt: ${s.missingAlt} | Missing Dimensions: ${s.missingDimensions} | Not Lazy: ${s.notLazy}</span>
+    </div>`;
+
+    // Issues
+    html += renderIssues(data.issues);
+
+    // Problem images
+    if (data.images.length > 0) {
+      html += '<div class="tseo-section-header"><span class="tseo-section-title">Problem Images</span></div>';
+      html += `<div class="tseo-table-header tseo-images-header">
+        <span>Thumb</span><span>Source</span><span>Dimensions</span><span>Issues</span>
+      </div>`;
+      data.images.forEach((img, idx) => {
+        const thumbSrc = img.src ? escapeHtml(img.src) : '';
+        const dims = img.naturalWidth > 0 ? `${img.naturalWidth}x${img.naturalHeight}` : 'unknown';
+        html += `<div class="tseo-table-row tseo-images-row" data-img-idx="${idx}" style="cursor:pointer;">
+          <span>${thumbSrc ? `<img class="tseo-img-thumb" src="${thumbSrc}" alt="">` : '<span style="color:var(--tseo-text-muted);">N/A</span>'}</span>
+          <span class="tseo-table-url" title="${escapeHtml(img.src)}">${escapeHtml(img.src.split('/').pop() || img.src)}</span>
+          <span>${dims}</span>
+          <span style="color:#ff4444;font-size:10px;">${img.problems.join(', ')}</span>
+        </div>`;
+      });
+    }
+
+    if (s.total === 0) {
+      html += '<div class="tseo-empty">No images found on this page.</div>';
+    }
+
+    container.innerHTML = html;
+
+    // Click to scroll
+    container.querySelectorAll('.tseo-table-row[data-img-idx]').forEach(row => {
+      row.addEventListener('click', () => {
+        const idx = parseInt(row.dataset.imgIdx, 10);
+        const img = data.images[idx];
+        if (img && img.element) {
+          img.element.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          img.element.style.transition = 'outline 0.2s';
+          img.element.style.outline = '3px solid #f48120';
+          setTimeout(() => { img.element.style.outline = ''; }, 2000);
+        }
+      });
+    });
+  }
+
+  // ========================================
+  // Task 8: Schema/Structured Data Analysis
+  // ========================================
+
+  /**
+   * Analyse structured data (JSON-LD, Microdata, RDFa).
+   *
+   * @returns {{ schemas: Array, issues: Array }}
+   */
+  function analyzeSchema() {
+    const schemas = [];
+    const issues = [];
+
+    // JSON-LD
+    const jsonLdScripts = document.querySelectorAll('script[type="application/ld+json"]');
+    jsonLdScripts.forEach((script, idx) => {
+      const raw = script.textContent.trim();
+      try {
+        const parsed = JSON.parse(raw);
+        const types = [];
+        if (parsed['@type']) {
+          types.push(parsed['@type']);
+        }
+        if (parsed['@graph'] && Array.isArray(parsed['@graph'])) {
+          parsed['@graph'].forEach(item => {
+            if (item['@type']) types.push(item['@type']);
+          });
+        }
+        schemas.push({
+          format: 'JSON-LD',
+          type: types.join(', ') || 'Unknown',
+          raw: JSON.stringify(parsed, null, 2)
+        });
+      } catch (e) {
+        issues.push({ type: 'error', message: `JSON-LD parse error in script #${idx + 1}: ${e.message}` });
+        schemas.push({
+          format: 'JSON-LD',
+          type: 'Parse Error',
+          raw: raw
+        });
+      }
+    });
+
+    // Microdata
+    const microdataEls = document.querySelectorAll('[itemscope]');
+    microdataEls.forEach(el => {
+      if (el.closest('#tseo-bar')) return;
+      const itemType = el.getAttribute('itemtype') || 'Unknown';
+      const typeName = itemType.split('/').pop();
+      schemas.push({
+        format: 'Microdata',
+        type: typeName,
+        raw: `itemtype: ${itemType}\nitemscope element: <${el.tagName.toLowerCase()}>`
+      });
+    });
+
+    // RDFa
+    const rdfaEls = document.querySelectorAll('[typeof]');
+    rdfaEls.forEach(el => {
+      if (el.closest('#tseo-bar')) return;
+      const typeOf = el.getAttribute('typeof') || 'Unknown';
+      schemas.push({
+        format: 'RDFa',
+        type: typeOf,
+        raw: `typeof: ${typeOf}\nelement: <${el.tagName.toLowerCase()}>`
+      });
+    });
+
+    // No structured data
+    if (schemas.length === 0) {
+      issues.push({ type: 'warning', message: 'No structured data found on this page. Consider adding JSON-LD schema markup.' });
+    }
+
+    if (issues.length === 0 && schemas.length > 0) {
+      issues.push({ type: 'pass', message: `Found ${schemas.length} structured data block${schemas.length > 1 ? 's' : ''}.` });
+    }
+
+    return { schemas, issues };
+  }
+
+  /**
+   * Render the Schema tab content.
+   *
+   * @param {{ schemas: Array, issues: Array }} data
+   */
+  function renderSchemaTab(data) {
+    const container = barElement.querySelector('.tseo-tab-content[data-tab="schema"]');
+    if (!container) return;
+
+    let html = '';
+
+    // Issues
+    html += renderIssues(data.issues);
+
+    // Schema blocks
+    if (data.schemas.length > 0) {
+      html += '<div class="tseo-section-header"><span class="tseo-section-title">Structured Data</span></div>';
+      data.schemas.forEach(schema => {
+        html += `<div class="tseo-schema-block">
+          <div class="tseo-schema-header">
+            <span class="tseo-schema-type">${escapeHtml(schema.type)}</span>
+            <span class="tseo-schema-format">${escapeHtml(schema.format)}</span>
+          </div>
+          <pre class="tseo-schema-json">${escapeHtml(schema.raw)}</pre>
+        </div>`;
+      });
+    } else {
+      html += '<div class="tseo-empty">No structured data found.</div>';
+    }
+
+    container.innerHTML = html;
+  }
+
+  // ========================================
+  // Task 9: Performance Analysis
+  // ========================================
+
+  /**
+   * Analyse page performance metrics.
+   *
+   * @returns {{ metrics: Object, issues: Array }}
+   */
+  function analyzePerformance() {
+    const issues = [];
+    const metrics = {};
+
+    // DOM node count
+    const domNodes = document.querySelectorAll('*').length;
+    metrics.domNodes = domNodes;
+    if (domNodes > 3000) {
+      issues.push({ type: 'error', message: `Very high DOM node count: ${domNodes.toLocaleString()} (recommended: under 1,500).` });
+    } else if (domNodes > 1500) {
+      issues.push({ type: 'warning', message: `High DOM node count: ${domNodes.toLocaleString()} (recommended: under 1,500).` });
+    }
+
+    // Scripts and stylesheets
+    const scripts = document.querySelectorAll('script[src]');
+    const stylesheets = document.querySelectorAll('link[rel="stylesheet"]');
+    metrics.scriptCount = scripts.length;
+    metrics.stylesheetCount = stylesheets.length;
+
+    // Render-blocking resources
+    let renderBlocking = 0;
+    stylesheets.forEach(ss => {
+      const media = (ss.getAttribute('media') || '').toLowerCase();
+      if (media !== 'print' && media !== 'none') {
+        renderBlocking++;
+      }
+    });
+    scripts.forEach(s => {
+      if (s.closest('#tseo-bar')) return;
+      const hasAsync = s.hasAttribute('async');
+      const hasDefer = s.hasAttribute('defer');
+      const isModule = (s.getAttribute('type') || '').toLowerCase() === 'module';
+      if (!hasAsync && !hasDefer && !isModule) {
+        renderBlocking++;
+      }
+    });
+    metrics.renderBlocking = renderBlocking;
+    if (renderBlocking > 0) {
+      issues.push({ type: 'warning', message: `${renderBlocking} potentially render-blocking resource${renderBlocking > 1 ? 's' : ''} detected.` });
+    }
+
+    // Performance API - resource timing
+    let totalTransferSize = 0;
+    let totalRequests = 0;
+    try {
+      const resources = performance.getEntriesByType('resource');
+      totalRequests = resources.length;
+      resources.forEach(r => {
+        totalTransferSize += r.transferSize || 0;
+      });
+    } catch (e) {
+      // Performance API not available
+    }
+    metrics.totalTransferSize = totalTransferSize;
+    metrics.totalRequests = totalRequests;
+
+    // Navigation timing
+    try {
+      const nav = performance.getEntriesByType('navigation')[0];
+      if (nav) {
+        metrics.ttfb = Math.round(nav.responseStart - nav.requestStart);
+        metrics.domContentLoaded = Math.round(nav.domContentLoadedEventEnd - nav.startTime);
+        metrics.loadTime = Math.round(nav.loadEventEnd - nav.startTime);
+        metrics.domInteractive = Math.round(nav.domInteractive - nav.startTime);
+        metrics.protocol = nav.nextHopProtocol || 'unknown';
+
+        // TTFB thresholds
+        if (metrics.ttfb > 600) {
+          issues.push({ type: 'error', message: `Slow TTFB: ${metrics.ttfb}ms (recommended: under 200ms).` });
+        } else if (metrics.ttfb > 200) {
+          issues.push({ type: 'warning', message: `TTFB could be improved: ${metrics.ttfb}ms (recommended: under 200ms).` });
+        }
+
+        // Protocol check
+        if (metrics.protocol && !metrics.protocol.includes('h2') && !metrics.protocol.includes('h3')) {
+          issues.push({ type: 'warning', message: `Using HTTP/1.1 protocol (<code>${escapeHtml(metrics.protocol)}</code>). Consider upgrading to HTTP/2 or HTTP/3.` });
+        }
+
+        // Load time
+        if (metrics.loadTime > 5000) {
+          issues.push({ type: 'error', message: `Slow page load: ${(metrics.loadTime / 1000).toFixed(1)}s.` });
+        } else if (metrics.loadTime > 3000) {
+          issues.push({ type: 'warning', message: `Page load time: ${(metrics.loadTime / 1000).toFixed(1)}s. Consider optimization.` });
+        }
+      }
+    } catch (e) {
+      // Navigation timing not available
+    }
+
+    if (issues.length === 0) {
+      issues.push({ type: 'pass', message: 'Performance metrics look good.' });
+    }
+
+    return { metrics, issues };
+  }
+
+  /**
+   * Render the Performance tab content.
+   *
+   * @param {{ metrics: Object, issues: Array }} data
+   */
+  function renderPerformanceTab(data) {
+    const container = barElement.querySelector('.tseo-tab-content[data-tab="performance"]');
+    if (!container) return;
+
+    const m = data.metrics;
+    let html = '';
+
+    // Issues
+    html += renderIssues(data.issues);
+
+    html += '<div class="tseo-section-header"><span class="tseo-section-title">Metrics</span></div>';
+
+    // Metric cards
+    html += '<div class="tseo-perf-grid">';
+
+    // DOM Nodes
+    const domClass = m.domNodes > 3000 ? 'tseo-perf-poor' : m.domNodes > 1500 ? 'tseo-perf-average' : 'tseo-perf-good';
+    html += `<div class="tseo-perf-card">
+      <div class="tseo-perf-value ${domClass}">${m.domNodes.toLocaleString()}</div>
+      <div class="tseo-perf-label">DOM Nodes</div>
+    </div>`;
+
+    // Scripts
+    html += `<div class="tseo-perf-card">
+      <div class="tseo-perf-value tseo-perf-good">${m.scriptCount}</div>
+      <div class="tseo-perf-label">Scripts</div>
+    </div>`;
+
+    // Stylesheets
+    html += `<div class="tseo-perf-card">
+      <div class="tseo-perf-value tseo-perf-good">${m.stylesheetCount}</div>
+      <div class="tseo-perf-label">Stylesheets</div>
+    </div>`;
+
+    // Render-blocking
+    const rbClass = m.renderBlocking > 5 ? 'tseo-perf-poor' : m.renderBlocking > 0 ? 'tseo-perf-average' : 'tseo-perf-good';
+    html += `<div class="tseo-perf-card">
+      <div class="tseo-perf-value ${rbClass}">${m.renderBlocking}</div>
+      <div class="tseo-perf-label">Render-Blocking</div>
+    </div>`;
+
+    // Total Requests
+    html += `<div class="tseo-perf-card">
+      <div class="tseo-perf-value tseo-perf-good">${m.totalRequests}</div>
+      <div class="tseo-perf-label">Total Requests</div>
+    </div>`;
+
+    // Transfer Size
+    html += `<div class="tseo-perf-card">
+      <div class="tseo-perf-value tseo-perf-good">${formatBytes(m.totalTransferSize)}</div>
+      <div class="tseo-perf-label">Transfer Size</div>
+    </div>`;
+
+    // TTFB
+    if (m.ttfb !== undefined) {
+      const ttfbClass = m.ttfb > 600 ? 'tseo-perf-poor' : m.ttfb > 200 ? 'tseo-perf-average' : 'tseo-perf-good';
+      html += `<div class="tseo-perf-card">
+        <div class="tseo-perf-value ${ttfbClass}">${m.ttfb}ms</div>
+        <div class="tseo-perf-label">TTFB</div>
+      </div>`;
+    }
+
+    // DOM Content Loaded
+    if (m.domContentLoaded !== undefined) {
+      const dclClass = m.domContentLoaded > 3000 ? 'tseo-perf-poor' : m.domContentLoaded > 1500 ? 'tseo-perf-average' : 'tseo-perf-good';
+      html += `<div class="tseo-perf-card">
+        <div class="tseo-perf-value ${dclClass}">${m.domContentLoaded > 1000 ? (m.domContentLoaded / 1000).toFixed(1) + 's' : m.domContentLoaded + 'ms'}</div>
+        <div class="tseo-perf-label">DOM Content Loaded</div>
+      </div>`;
+    }
+
+    // DOM Interactive
+    if (m.domInteractive !== undefined) {
+      const diClass = m.domInteractive > 3000 ? 'tseo-perf-poor' : m.domInteractive > 1500 ? 'tseo-perf-average' : 'tseo-perf-good';
+      html += `<div class="tseo-perf-card">
+        <div class="tseo-perf-value ${diClass}">${m.domInteractive > 1000 ? (m.domInteractive / 1000).toFixed(1) + 's' : m.domInteractive + 'ms'}</div>
+        <div class="tseo-perf-label">DOM Interactive</div>
+      </div>`;
+    }
+
+    // Load Time
+    if (m.loadTime !== undefined && m.loadTime > 0) {
+      const ltClass = m.loadTime > 5000 ? 'tseo-perf-poor' : m.loadTime > 3000 ? 'tseo-perf-average' : 'tseo-perf-good';
+      html += `<div class="tseo-perf-card">
+        <div class="tseo-perf-value ${ltClass}">${(m.loadTime / 1000).toFixed(1)}s</div>
+        <div class="tseo-perf-label">Load Time</div>
+      </div>`;
+    }
+
+    // Protocol
+    if (m.protocol) {
+      const protoClass = m.protocol.includes('h2') || m.protocol.includes('h3') ? 'tseo-perf-good' : 'tseo-perf-average';
+      html += `<div class="tseo-perf-card">
+        <div class="tseo-perf-value ${protoClass}">${escapeHtml(m.protocol)}</div>
+        <div class="tseo-perf-label">Protocol</div>
+      </div>`;
+    }
+
+    html += '</div>'; // close perf-grid
+
+    container.innerHTML = html;
+  }
+
+  // ========================================
+  // Task 10: Run All Analysis
+  // ========================================
+
+  /**
+   * Run all analysis modules and update the UI.
+   */
+  function runAnalysis() {
+    if (!barElement) return;
+
+    // 1. Headings
+    const headingsData = analyzeHeadings();
+    const headingsErrors = headingsData.issues.filter(i => i.type === 'error').length;
+    const headingsWarnings = headingsData.issues.filter(i => i.type === 'warning').length;
+    const headingsIssueCount = headingsErrors + headingsWarnings;
+    updateSummaryBadge('headings', {
+      count: headingsIssueCount,
+      status: headingsErrors > 0 ? 'error' : headingsWarnings > 0 ? 'warn' : 'pass'
+    });
+    renderHeadingsTab(headingsData);
+
+    // 2. Meta
+    const metaData = analyzeMeta();
+    const metaErrors = metaData.issues.filter(i => i.type === 'error').length;
+    const metaWarnings = metaData.issues.filter(i => i.type === 'warning').length;
+    const metaIssueCount = metaErrors + metaWarnings;
+    updateSummaryBadge('meta', {
+      count: metaIssueCount,
+      status: metaErrors > 0 ? 'error' : metaWarnings > 0 ? 'warn' : 'pass'
+    });
+    renderMetaTab(metaData);
+
+    // 3. Links
+    const linksData = analyzeLinks();
+    const linksErrors = linksData.results.issues.filter(i => i.type === 'error').length;
+    const linksWarnings = linksData.results.issues.filter(i => i.type === 'warning').length;
+    const linksIssueCount = linksErrors + linksWarnings;
+    updateSummaryBadge('links', {
+      count: linksIssueCount,
+      status: linksErrors > 0 ? 'error' : linksWarnings > 0 ? 'warn' : 'pass'
+    });
+    renderLinksTab(linksData);
+
+    // 4. Images
+    const imagesData = analyzeImages();
+    const imagesErrors = imagesData.issues.filter(i => i.type === 'error').length;
+    const imagesWarnings = imagesData.issues.filter(i => i.type === 'warning').length;
+    const imagesIssueCount = imagesErrors + imagesWarnings;
+    updateSummaryBadge('images', {
+      count: imagesIssueCount,
+      status: imagesErrors > 0 ? 'error' : imagesWarnings > 0 ? 'warn' : 'pass'
+    });
+    renderImagesTab(imagesData);
+
+    // 5. Schema
+    const schemaData = analyzeSchema();
+    const schemaErrors = schemaData.issues.filter(i => i.type === 'error').length;
+    const schemaWarnings = schemaData.issues.filter(i => i.type === 'warning').length;
+    const schemaIssueCount = schemaErrors + schemaWarnings;
+    updateSummaryBadge('schema', {
+      count: schemaIssueCount,
+      status: schemaErrors > 0 ? 'error' : schemaWarnings > 0 ? 'warn' : 'pass'
+    });
+    renderSchemaTab(schemaData);
+
+    // 6. Performance
+    const perfData = analyzePerformance();
+    const perfErrors = perfData.issues.filter(i => i.type === 'error').length;
+    const perfWarnings = perfData.issues.filter(i => i.type === 'warning').length;
+    const perfIssueCount = perfErrors + perfWarnings;
+    updateSummaryBadge('performance', {
+      count: perfIssueCount,
+      status: perfErrors > 0 ? 'error' : perfWarnings > 0 ? 'warn' : 'pass'
+    });
+    renderPerformanceTab(perfData);
+
+    // Total issues for badge
+    const totalIssues = headingsIssueCount + metaIssueCount + linksIssueCount + imagesIssueCount + schemaIssueCount + perfIssueCount;
+    try {
+      chrome.runtime.sendMessage({ type: 'TSEO_UPDATE_BADGE', issueCount: totalIssues });
+    } catch (e) {
+      // Extension context may be invalidated
+    }
+  }
 
   // ========================================
   // Message Listeners
@@ -462,7 +1590,16 @@
 
     applySettings();
 
-    // Analysis modules will be called here
+    // Run initial analysis after DOM is ready
+    runAnalysis();
+
+    // Re-analyse after all resources (images, styles) have loaded
+    // for accurate image and performance data
+    window.addEventListener('load', () => {
+      setTimeout(() => {
+        runAnalysis();
+      }, 100);
+    });
   }
 
   // Run init
