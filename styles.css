@@ -632,13 +632,13 @@ html.tseo-analyzer-active body.admin-bar {
 /* Links table grid */
 .tseo-links-header,
 .tseo-links-row {
-  grid-template-columns: 1fr 70px 60px 80px;
+  grid-template-columns: 1fr 50px 1fr 1fr;
 }
 
 /* Images table grid */
 .tseo-images-header,
 .tseo-images-row {
-  grid-template-columns: 40px 1fr 70px 80px;
+  grid-template-columns: 40px 1fr 80px 1fr;
 }
 
 .tseo-table-url {

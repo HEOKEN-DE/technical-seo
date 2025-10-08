@@ -1467,6 +1467,7 @@
   function runAnalysis() {
     if (!barElement) return;
 
+    try {
     // 1. Headings
     const headingsData = analyzeHeadings();
     const headingsErrors = headingsData.issues.filter(i => i.type === 'error').length;
@@ -1540,6 +1541,10 @@
     } catch (e) {
       // Extension context may be invalidated
     }
+
+    } catch (err) {
+      console.error('TSEO: Analysis failed', err);
+    }
   }
 
   // ========================================
@@ -1570,8 +1575,15 @@
     // Don't inject in iframes
     if (window.self !== window.top) return;
 
+    // Skip non-HTTP pages (chrome://, about:, edge://, file:// etc.)
+    const protocol = window.location.protocol;
+    if (!protocol.startsWith('http')) return;
+
     // Don't inject if already exists
     if (document.getElementById('tseo-bar')) return;
+
+    // Guard against missing document.body (e.g. XML pages, about:blank)
+    if (!document.body) return;
 
     // Load settings first
     await loadSettings();

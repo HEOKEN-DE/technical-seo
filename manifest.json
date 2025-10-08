@@ -4,11 +4,15 @@
   "version": "1.0.0",
   "description": "All-in-one technical SEO analysis tool - detect heading issues, meta tag problems, link errors, image optimization, structured data, and performance indicators",
   "icons": {
-    "128": "icons/tseo-logo.svg"
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
   },
   "action": {
     "default_icon": {
-      "128": "icons/tseo-logo.svg"
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
     },
     "default_title": "Technical SEO Analyzer",
     "default_popup": "popup.html"
