@@ -329,6 +329,7 @@
           ${summaryItemsHtml}
         </div>
         <div class="tseo-separator"></div>
+        <button class="tseo-reanalyze-btn" title="Re-analyze page">\u21BB</button>
         <button class="tseo-toggle-btn" title="Show detailed breakdown">\u24D8</button>
       </div>
       <div class="tseo-details-panel">
@@ -342,6 +343,15 @@
     // Event listeners: Logo / options menu
     const logo = bar.querySelector('.tseo-logo');
     logo.addEventListener('click', toggleOptionsMenu);
+
+    // Event listeners: Re-analyze button
+    const reanalyzeBtn = bar.querySelector('.tseo-reanalyze-btn');
+    reanalyzeBtn.addEventListener('click', () => {
+      reanalyzeBtn.style.transform = 'rotate(360deg)';
+      reanalyzeBtn.style.transition = 'transform 0.5s';
+      setTimeout(() => { reanalyzeBtn.style.transform = ''; reanalyzeBtn.style.transition = ''; }, 500);
+      runAnalysis();
+    });
 
     // Event listeners: Toggle details
     const toggleBtn = bar.querySelector('.tseo-toggle-btn');
@@ -545,7 +555,7 @@
           : h.isTooLong ? ' <span style="color:#ffcc00;font-size:10px;">(too long)</span>' : '';
         html += `<li class="tseo-heading-item tseo-heading-indent-${h.level}${issueClass}" data-heading-idx="${idx}" style="padding-left:${h.level * 16}px;">
           <span class="tseo-heading-level tseo-h${h.level}">H${h.level}</span>
-          <span class="tseo-heading-text">${h.text || '<em style="color:#ff4444;">empty</em>'}</span>
+          <span class="tseo-heading-text">${h.text ? escapeHtml(h.text) : '<em style="color:#ff4444;">empty</em>'}</span>
           ${issueIndicator}
         </li>`;
       });
@@ -579,13 +589,22 @@
         if (checkbox.checked) {
           data.headings.forEach(h => {
             if (!h.element) return;
-            const rect = h.element.getBoundingClientRect();
+            // Position badge relative to heading element
+            const computedPos = window.getComputedStyle(h.element).position;
+            if (computedPos === 'static') {
+              h.element.style.position = 'relative';
+              h.element.dataset.tseoWasStatic = 'true';
+            }
             const badge = document.createElement('div');
             badge.className = `tseo-highlight-badge tseo-badge-h${h.level}`;
             badge.textContent = `H${h.level}`;
-            badge.style.top = (window.scrollY + rect.top) + 'px';
-            badge.style.left = (window.scrollX + rect.left - 40) + 'px';
-            document.body.appendChild(badge);
+            h.element.appendChild(badge);
+          });
+        } else {
+          // Restore original positioning
+          document.querySelectorAll('[data-tseo-was-static]').forEach(el => {
+            el.style.position = '';
+            delete el.dataset.tseoWasStatic;
           });
         }
       });
@@ -1608,9 +1627,8 @@
     // Re-analyse after all resources (images, styles) have loaded
     // for accurate image and performance data
     window.addEventListener('load', () => {
-      setTimeout(() => {
-        runAnalysis();
-      }, 100);
+      const scheduleReanalysis = window.requestIdleCallback || ((cb) => setTimeout(cb, 100));
+      scheduleReanalysis(() => runAnalysis(), { timeout: 1000 });
     });
   }
 

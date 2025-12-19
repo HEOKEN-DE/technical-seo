@@ -243,6 +243,24 @@ html.tseo-analyzer-active body.admin-bar {
   flex-shrink: 0;
 }
 
+/* Re-analyze Button */
+.tseo-reanalyze-btn {
+  background: var(--tseo-bg-tertiary);
+  border: none;
+  color: var(--tseo-text-secondary);
+  padding: 4px 10px;
+  border-radius: 3px;
+  cursor: pointer;
+  font-size: 14px;
+  transition: background 0.2s, color 0.2s;
+  flex-shrink: 0;
+}
+
+.tseo-reanalyze-btn:hover {
+  background: var(--tseo-bg-hover);
+  color: #f48120;
+}
+
 /* Toggle Button */
 .tseo-toggle-btn {
   background: var(--tseo-bg-tertiary);
