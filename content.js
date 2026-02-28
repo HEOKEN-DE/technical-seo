@@ -322,7 +322,7 @@
     bar.innerHTML = `
       <div class="tseo-bar-compact">
         <div class="tseo-logo-wrapper">
-          <span class="tseo-logo" title="Click for options"><img src="${chrome.runtime.getURL('icons/tseo-logo.svg')}" alt="TSEO" class="tseo-logo-img"></span>
+          <span class="tseo-logo" title="Click for options"><img src="${chrome.runtime.getURL('icons/seo-logo.svg')}" alt="TSEO" class="tseo-logo-img"></span>
           <div class="tseo-options-menu"></div>
         </div>
         <div class="tseo-summary-items">

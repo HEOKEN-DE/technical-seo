@@ -30,7 +30,7 @@
   },
   "web_accessible_resources": [
     {
-      "resources": ["icons/tseo-logo.svg"],
+      "resources": ["icons/seo-logo.svg"],
       "matches": ["<all_urls>"]
     }
   ],
